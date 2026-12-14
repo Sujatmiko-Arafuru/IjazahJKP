@@ -93,6 +93,9 @@
     <!-- Toast Notification -->
     <x-toast />
 
+    <!-- Global Delete Mahasiswa Modal & Database Deletion Loading Screen -->
+    <x-delete-mahasiswa-modal />
+
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof flatpickr !== 'undefined') {

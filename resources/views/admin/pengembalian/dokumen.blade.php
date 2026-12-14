@@ -78,8 +78,8 @@
                 </select>
             </div>
 
-            <!-- Submit & Reset Buttons -->
-            <div class="flex gap-2">
+            <!-- Submit, Reset & Export Buttons -->
+            <div class="flex flex-wrap gap-2">
                 <button type="submit" class="inline-flex flex-1 items-center justify-center px-3 py-2 border border-slate-200 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 rounded-xl transition-all cursor-pointer">
                     Filter
                 </button>
@@ -88,6 +88,12 @@
                         Reset
                     </a>
                 @endif
+                <a href="{{ route('admin.pengembalian.export-excel', request()->only(['search', 'program_studi', 'status_filter'])) }}" class="inline-flex items-center justify-center px-3 py-2 border border-emerald-200 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-600 hover:text-white rounded-xl transition-all" title="Download Laporan Excel">
+                    Excel
+                </a>
+                <a href="{{ route('admin.pengembalian.export-pdf', request()->only(['search', 'program_studi', 'status_filter'])) }}" target="_blank" class="inline-flex items-center justify-center px-3 py-2 border border-rose-200 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-600 hover:text-white rounded-xl transition-all" title="Cetak / Simpan Laporan PDF">
+                    PDF
+                </a>
             </div>
         </form>
     </div>
@@ -131,10 +137,12 @@
                                     $statusField = $config['status_field'];
                                     $fileField = $config['file_field'];
                                     $catatanField = $config['catatan_field'];
+                                    $verifiedAtField = $config['verified_at_field'];
 
                                     $status = $pengembalian ? $pengembalian->$statusField : 'Belum Siap';
                                     $file = $pengembalian ? $pengembalian->$fileField : null;
                                     $catatan = $pengembalian ? $pengembalian->$catatanField : null;
+                                    $verifiedAt = $pengembalian ? $pengembalian->$verifiedAtField : null;
                                 @endphp
                                 <td class="py-3.5 px-2 text-center align-middle">
                                     <div class="flex flex-col items-center justify-center gap-1">
@@ -143,10 +151,20 @@
                                             <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200">
                                                 ✓ Sudah Diambil
                                             </span>
+                                            @if($verifiedAt)
+                                                <span class="text-[9px] text-slate-400 font-medium leading-tight">
+                                                    {{ $verifiedAt->format('d/m/Y H:i') }}
+                                                </span>
+                                            @endif
                                         @elseif($status === 'Ditolak')
                                             <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-50 text-rose-600 border border-rose-200" title="{{ $catatan }}">
                                                 ✕ Belum Diambil
                                             </span>
+                                            @if($verifiedAt)
+                                                <span class="text-[9px] text-slate-400 font-medium leading-tight">
+                                                    {{ $verifiedAt->format('d/m/Y H:i') }}
+                                                </span>
+                                            @endif
                                         @else
                                             <span class="px-2 py-0.5 rounded-full text-[9px] font-medium bg-slate-100 text-slate-400">
                                                 Belum Diambil
@@ -192,15 +210,33 @@
                                 </td>
                             @endforeach
 
-                            <!-- Detail Link -->
+                            <!-- Detail & Delete Actions -->
                             <td class="py-3.5 px-4 text-center align-middle">
-                                <a 
-                                    href="{{ route('admin.pengembalian.show', $alumni->id) }}" 
-                                    class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-800 hover:text-white text-slate-700 font-bold text-[11px] rounded-xl transition-all duration-200 inline-flex items-center gap-1"
-                                    title="Lihat Detail Pengambilan Dokumen"
-                                >
-                                    Detail
-                                </a>
+                                <div class="flex items-center justify-center gap-1.5">
+                                    <a 
+                                        href="{{ route('admin.pengembalian.show', $alumni->id) }}" 
+                                        class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-800 hover:text-white text-slate-700 font-bold text-[11px] rounded-xl transition-all duration-200 inline-flex items-center gap-1"
+                                        title="Lihat Detail Pengambilan Dokumen"
+                                    >
+                                        Detail
+                                    </a>
+                                    <button 
+                                        type="button" 
+                                        title="Hapus Mahasiswa dari Database"
+                                        @click="$dispatch('confirm-delete-mahasiswa', {
+                                            id: {{ $alumni->id }},
+                                            nama: '{{ addslashes($alumni->nama) }}',
+                                            nim: '{{ $alumni->nim }}',
+                                            prodi: '{{ addslashes($alumni->program_studi) }}',
+                                            url: '{{ route('admin.alumni.destroy', $alumni->id) }}'
+                                        })"
+                                        class="w-7 h-7 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 flex items-center justify-center font-bold text-xs shadow-sm hover:shadow transition-all duration-200 cursor-pointer"
+                                    >
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @empty

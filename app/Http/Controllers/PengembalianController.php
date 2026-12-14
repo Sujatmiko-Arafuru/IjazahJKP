@@ -168,9 +168,9 @@ class PengembalianController extends Controller
     }
 
     /**
-     * Admin: List Graduation Documents (Bagian B) for all alumni.
+     * Build filtered query for Graduation Documents (Bagian B).
      */
-    public function adminDokumen(Request $request)
+    private function buildFilteredDokumenQuery(Request $request)
     {
         $query = Alumni::with(['pengembalian', 'dokumen']);
 
@@ -187,11 +187,54 @@ class PengembalianController extends Controller
             $query->where('program_studi', $request->program_studi);
         }
 
-        $alumniList = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
+        return $query;
+    }
+
+    /**
+     * Admin: List Graduation Documents (Bagian B) for all alumni.
+     */
+    public function adminDokumen(Request $request)
+    {
+        $alumniList = $this->buildFilteredDokumenQuery($request)
+            ->orderBy('created_at', 'desc')
+            ->paginate(10)
+            ->withQueryString();
         $documentConfig = Pengembalian::getDocumentItemsConfig();
         $programStudis = Alumni::select('program_studi')->distinct()->pluck('program_studi')->toArray();
 
         return view('admin.pengembalian.dokumen', compact('alumniList', 'documentConfig', 'programStudis'));
+    }
+
+    /**
+     * Admin: Export Graduation Documents report to Excel (.xls).
+     */
+    public function exportExcel(Request $request)
+    {
+        $alumniList = $this->buildFilteredDokumenQuery($request)
+            ->orderBy('created_at', 'desc')
+            ->get();
+        $documentConfig = Pengembalian::getDocumentItemsConfig();
+        $filename = 'laporan-pengambilan-dokumen-' . now()->format('Y-m-d_His') . '.xls';
+
+        return response()
+            ->view('admin.pengembalian.export-excel', compact('alumniList', 'documentConfig'))
+            ->header('Content-Type', 'application/vnd.ms-excel; charset=utf-8')
+            ->header('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0');
+    }
+
+    /**
+     * Admin: Export Graduation Documents report to compact print-ready PDF view.
+     */
+    public function exportPdf(Request $request)
+    {
+        $alumniList = $this->buildFilteredDokumenQuery($request)
+            ->orderBy('created_at', 'desc')
+            ->get();
+        $documentConfig = Pengembalian::getDocumentItemsConfig();
+
+        return view('admin.pengembalian.export-pdf', compact('alumniList', 'documentConfig'));
     }
 
     /**
@@ -269,14 +312,17 @@ class PengembalianController extends Controller
             $config = $graduationConfig[$request->item_key];
             $statusField = $config['status_field'];
             $catatanField = $config['catatan_field'];
+            $verifiedAtField = $config['verified_at_field'];
 
             if ($request->action === 'approve') {
                 $pengembalian->$statusField = 'Diverifikasi';
                 $pengembalian->$catatanField = null;
+                $pengembalian->$verifiedAtField = now();
                 $message = 'Dokumen ' . $config['title'] . ' untuk ' . $alumni->nama . ' berhasil dicentang (Sudah Diambil).';
             } else {
                 $pengembalian->$statusField = 'Ditolak';
                 $pengembalian->$catatanField = $request->catatan_admin ?: 'Belum diambil oleh mahasiswa.';
+                $pengembalian->$verifiedAtField = now();
                 $message = 'Dokumen ' . $config['title'] . ' untuk ' . $alumni->nama . ' ditandai Belum Diambil.';
             }
             $pengembalian->save();

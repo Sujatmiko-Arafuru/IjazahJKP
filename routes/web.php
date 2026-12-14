@@ -40,8 +40,11 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     
     // Alumni management (Verifikasi Berkas Persyaratan Mahasiswa)
     Route::get('/alumni', [AlumniController::class, 'adminIndex'])->name('alumni.index');
+    Route::get('/hapus-mahasiswa', [AlumniController::class, 'adminHapus'])->name('alumni.hapus');
     Route::get('/alumni/{alumni}', [AlumniController::class, 'adminShow'])->name('alumni.show');
-    Route::post('/alumni/{alumni}/verify', [AlumniController::class, 'adminVerify'])->name('alumni.verify');
+    Route::match(['post', 'put'], '/alumni/{alumni}/verify', [AlumniController::class, 'adminVerify'])->name('alumni.verify');
+    Route::match(['post', 'delete'], '/alumni/{alumni}', [AlumniController::class, 'destroy'])->name('alumni.destroy');
+    Route::match(['post', 'delete'], '/alumni/{alumni}/delete', [AlumniController::class, 'destroy'])->name('alumni.destroy.post');
     
     // Ijazah management
     Route::get('/ijazah', [IjazahController::class, 'adminIndex'])->name('ijazah.index');
@@ -51,6 +54,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     // Pengembalian management (Pengambilan Dokumen Kelulusan)
     Route::get('/pengembalian/wajib', function() { return redirect()->route('admin.alumni.index'); })->name('pengembalian.wajib');
     Route::get('/pengembalian/dokumen', [PengembalianController::class, 'adminDokumen'])->name('pengembalian.dokumen');
+    Route::get('/pengembalian/dokumen/export-excel', [PengembalianController::class, 'exportExcel'])->name('pengembalian.export-excel');
+    Route::get('/pengembalian/dokumen/export-pdf', [PengembalianController::class, 'exportPdf'])->name('pengembalian.export-pdf');
     Route::get('/pengembalian/dokumen/{alumni}', [PengembalianController::class, 'adminShowDokumen'])->name('pengembalian.show');
     Route::post('/pengembalian/{alumniId}/verify', [PengembalianController::class, 'adminVerifyItem'])->name('pengembalian.verify');
     

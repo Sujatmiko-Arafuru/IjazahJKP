@@ -186,4 +186,123 @@ class AlumniController extends Controller
 
         return back()->with('toast_success', 'Status verifikasi ' . $alumni->nama . ' berhasil diperbarui (' . $request->status_verifikasi . ').');
     }
+
+    /**
+     * Admin: Show dedicated student deletion page with search, filter, and confirmation loading screen.
+     */
+    public function adminHapus(Request $request)
+    {
+        $query = Alumni::query()->with('dokumen');
+
+        if ($request->filled('search')) {
+            $search = addcslashes(trim($request->search), '%_\\');
+            $query->where(function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                  ->orWhere('nim', 'like', "%{$search}%")
+                  ->orWhere('nomor_registrasi', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('program_studi')) {
+            $query->where('program_studi', $request->program_studi);
+        }
+
+        $alumniList = $query->orderBy('created_at', 'desc')->paginate(12)->withQueryString();
+        $programStudis = Alumni::select('program_studi')->distinct()->whereNotNull('program_studi')->pluck('program_studi')->toArray();
+
+        return view('admin.alumni.hapus', compact('alumniList', 'programStudis'));
+    }
+
+    /**
+     * Admin: Delete Alumnus and associated data & physical files.
+     */
+    public function destroy(Request $request, $alumni)
+    {
+        try {
+            DB::beginTransaction();
+
+            $alumniModel = ($alumni instanceof Alumni) ? $alumni : Alumni::findOrFail($alumni);
+            $nama = $alumniModel->nama;
+            $nim = $alumniModel->nim;
+
+            // Delete physical files from Dokumen safely
+            if ($alumniModel->dokumen) {
+                $dokumen = $alumniModel->dokumen;
+                $fileFields = [
+                    'pas_foto', 'berkas_persyaratan', 'surat_bebas_pustaka',
+                    'keabsahan_data', 'pengembalian_toga', 'bank_ijazah',
+                    'tracer_study'
+                ];
+                foreach ($fileFields as $field) {
+                    try {
+                        if (!empty($dokumen->$field) && Storage::disk('public')->exists($dokumen->$field)) {
+                            Storage::disk('public')->delete($dokumen->$field);
+                        }
+                    } catch (\Throwable $fileEx) {
+                        // Keep going even if a specific physical file cannot be removed
+                    }
+                }
+                $dokumen->delete();
+            }
+
+            // Delete physical files from Pengembalian safely
+            if ($alumniModel->pengembalian) {
+                $pengembalian = $alumniModel->pengembalian;
+                $pengembalianFiles = [
+                    'pengambilan_ijazah_file', 'pengembalian_toga_file', 'bank_ijazah_file',
+                    'foto_ijazah_file', 'bukti_transkrip_file', 'sertifikat_profesi_file',
+                    'skpi_file', 'foto_wisuda_file', 'kartu_ikapode_file'
+                ];
+                foreach ($pengembalianFiles as $field) {
+                    try {
+                        if (!empty($pengembalian->$field) && Storage::disk('public')->exists($pengembalian->$field)) {
+                            Storage::disk('public')->delete($pengembalian->$field);
+                        }
+                    } catch (\Throwable $fileEx) {
+                        // Keep going
+                    }
+                }
+                $pengembalian->delete();
+            }
+
+            // Delete Ijazah record if exists
+            if ($alumniModel->ijazah) {
+                $alumniModel->ijazah->delete();
+            }
+
+            // Finally, delete the Alumnus
+            $alumniModel->delete();
+
+            DB::commit();
+
+            $redirectUrl = str_contains($request->headers->get('referer', ''), 'hapus-mahasiswa')
+                ? route('admin.alumni.hapus')
+                : route('admin.alumni.index');
+
+            if ($request->expectsJson() || $request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => "Data mahasiswa {$nama} ({$nim}) berhasil dihapus dari database.",
+                    'redirect' => $redirectUrl
+                ]);
+            }
+
+            return redirect()->to($redirectUrl)
+                ->with('toast_success', "Data mahasiswa {$nama} ({$nim}) berhasil dihapus dari database.");
+
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            if ($request->expectsJson() || $request->ajax() || $request->wantsJson()) {
+                // Return 200 with success=false so Cloudflare / WAF never intercepts and crashes with 520
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal menghapus data mahasiswa: ' . $e->getMessage()
+                ], 200);
+            }
+
+            return back()->with('toast_error', 'Gagal menghapus data mahasiswa: ' . $e->getMessage());
+        }
+    }
 }

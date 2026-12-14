@@ -29,26 +29,41 @@ class Pengembalian extends Model
         'foto_ijazah_file',
         'foto_ijazah_status',
         'foto_ijazah_catatan',
+        'foto_ijazah_verified_at',
 
         'bukti_transkrip_file',
         'bukti_transkrip_status',
         'bukti_transkrip_catatan',
+        'bukti_transkrip_verified_at',
 
         'sertifikat_profesi_file',
         'sertifikat_profesi_status',
         'sertifikat_profesi_catatan',
+        'sertifikat_profesi_verified_at',
 
         'skpi_file',
         'skpi_status',
         'skpi_catatan',
+        'skpi_verified_at',
 
         'foto_wisuda_file',
         'foto_wisuda_status',
         'foto_wisuda_catatan',
+        'foto_wisuda_verified_at',
 
         'kartu_ikapode_file',
         'kartu_ikapode_status',
         'kartu_ikapode_catatan',
+        'kartu_ikapode_verified_at',
+    ];
+
+    protected $casts = [
+        'foto_ijazah_verified_at' => 'datetime',
+        'bukti_transkrip_verified_at' => 'datetime',
+        'sertifikat_profesi_verified_at' => 'datetime',
+        'skpi_verified_at' => 'datetime',
+        'foto_wisuda_verified_at' => 'datetime',
+        'kartu_ikapode_verified_at' => 'datetime',
     ];
 
     /**
@@ -104,6 +119,7 @@ class Pengembalian extends Model
                 'file_field' => 'foto_ijazah_file',
                 'status_field' => 'foto_ijazah_status',
                 'catatan_field' => 'foto_ijazah_catatan',
+                'verified_at_field' => 'foto_ijazah_verified_at',
                 'icon' => 'document'
             ],
             'bukti_transkrip' => [
@@ -112,6 +128,7 @@ class Pengembalian extends Model
                 'file_field' => 'bukti_transkrip_file',
                 'status_field' => 'bukti_transkrip_status',
                 'catatan_field' => 'bukti_transkrip_catatan',
+                'verified_at_field' => 'bukti_transkrip_verified_at',
                 'icon' => 'clipboard'
             ],
             'sertifikat_profesi' => [
@@ -120,6 +137,7 @@ class Pengembalian extends Model
                 'file_field' => 'sertifikat_profesi_file',
                 'status_field' => 'sertifikat_profesi_status',
                 'catatan_field' => 'sertifikat_profesi_catatan',
+                'verified_at_field' => 'sertifikat_profesi_verified_at',
                 'icon' => 'badge'
             ],
             'skpi' => [
@@ -128,6 +146,7 @@ class Pengembalian extends Model
                 'file_field' => 'skpi_file',
                 'status_field' => 'skpi_status',
                 'catatan_field' => 'skpi_catatan',
+                'verified_at_field' => 'skpi_verified_at',
                 'icon' => 'shield'
             ],
             'kartu_ikapode' => [
@@ -136,6 +155,7 @@ class Pengembalian extends Model
                 'file_field' => 'kartu_ikapode_file',
                 'status_field' => 'kartu_ikapode_status',
                 'catatan_field' => 'kartu_ikapode_catatan',
+                'verified_at_field' => 'kartu_ikapode_verified_at',
                 'icon' => 'card'
             ],
             'foto_wisuda' => [
@@ -144,6 +164,7 @@ class Pengembalian extends Model
                 'file_field' => 'foto_wisuda_file',
                 'status_field' => 'foto_wisuda_status',
                 'catatan_field' => 'foto_wisuda_catatan',
+                'verified_at_field' => 'foto_wisuda_verified_at',
                 'icon' => 'user'
             ]
         ];
